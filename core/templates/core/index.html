@@ -3,228 +3,698 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ProximateMap</title>
+  <meta name="theme-color" content="#f7f8f3">
+  <title>ProximateMap — Find good things nearby</title>
   <style>
-    :root { --bg: #f4f6f9; --card: #ffffff; --text: #111827; --muted: #6b7280; --primary: #2563eb; --green: #16a34a; --border: #e5e7eb; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.5; }
-    .nav { background: #111827; color: #fff; padding: 14px 20px; position: sticky; top: 0; z-index: 20; }
-    .nav-inner, .wrap { max-width: 1080px; margin: 0 auto; }
-    .nav-inner { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15rem; }
-    .nav-btns { display: flex; gap: 8px; }
-    .btn { border: 1px solid transparent; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; text-decoration: none; display: inline-block; text-align: center; }
-    .btn-ghost { background: transparent; border-color: #4b5563; color: #fff; }
-    .btn-ghost.active { background: #fff; color: #111827; }
-    .btn-green { background: var(--green); color: #fff; }
-    .btn-blue { background: var(--primary); color: #fff; }
-    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
-    .wrap { padding: 24px 16px; }
-    .panel { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 20px; }
-    .tab { display: none; }
-    .tab.active { display: block; }
-    .search-bar { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; margin: 16px 0; }
-    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; }
-    .map-box { background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 12px; padding: 14px; }
-    .pins { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .pin { background: #fff; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 14px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .tag { font-size: 0.78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; }
-    .tag-open { background: #dcfce7; color: #15803d; }
-    .muted { color: var(--muted); font-size: 0.88rem; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 8px; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
-    .stat { background: var(--bg); padding: 14px; border-radius: 10px; }
-    .stat-val { font-size: 1.5rem; font-weight: 800; }
-    .order-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+    :root {
+      color-scheme: light;
+      --ink: #17241d;
+      --muted: #718078;
+      --line: #e6eae4;
+      --paper: #fff;
+      --canvas: #f7f8f3;
+      --forest: #173c2c;
+      --forest-deep: #102b20;
+      --lime: #c9ef74;
+      --lime-dark: #a7d84f;
+      --soft-green: #edf4e9;
+      --shadow: 0 14px 40px rgba(27, 49, 36, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5; }
+    button, input, select, textarea { font: inherit; }
+    button, a, select { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    button { color: inherit; }
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(230, 234, 228, .8);
+      background: rgba(247, 248, 243, .94);
+      backdrop-filter: blur(16px);
+    }
+    .nav-inner, .page-shell { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+    .nav-inner { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; flex: 0 0 auto; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center;
+      color: var(--forest); background: var(--lime); font-size: 19px; font-weight: 900; letter-spacing: -1px;
+    }
+    .brand-name { font-size: 1.02rem; font-weight: 800; letter-spacing: -.035em; }
+    .brand-caption { display: block; color: var(--muted); font-size: .68rem; font-weight: 550; letter-spacing: .01em; }
+    .desktop-links { display: flex; align-items: center; gap: 7px; }
+    .nav-link {
+      padding: 10px 13px; border: 0; border-radius: 999px; background: transparent;
+      color: #647168; cursor: pointer; font-size: .9rem; font-weight: 650;
+    }
+    .nav-link:hover, .nav-link.active { background: #eaf0e7; color: var(--forest); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .button {
+      min-height: 42px; display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+      padding: 10px 16px; border: 1px solid transparent; border-radius: 12px;
+      text-decoration: none; cursor: pointer; font-size: .88rem; font-weight: 750;
+      transition: transform .16s ease, background .16s ease, border-color .16s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button-dark { color: #fff; background: var(--forest); }
+    .button-dark:hover { background: var(--forest-deep); }
+    .button-lime { color: var(--forest-deep); background: var(--lime); }
+    .button-lime:hover { background: var(--lime-dark); }
+    .button-light { color: var(--ink); border-color: var(--line); background: var(--paper); }
+    .button-light:hover { border-color: #bac8b8; }
+    .button-small { min-height: 38px; padding: 8px 12px; }
+    .icon-button {
+      width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line);
+      border-radius: 50%; background: var(--paper); cursor: pointer;
+    }
+    .icon-button svg { width: 18px; height: 18px; }
+    .icon-button.is-saved { border-color: #d7edb4; color: #315d31; background: #edf6df; }
+    .page-shell { min-height: calc(100vh - 76px); padding: 32px 0 72px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .hero {
+      position: relative; overflow: hidden; min-height: 350px; padding: 53px 54px;
+      border-radius: 28px; color: white; background:
+        radial-gradient(ellipse at 86% 20%, rgba(201,239,116,.22), transparent 34%),
+        linear-gradient(118deg, var(--forest-deep) 2%, #1e5036 100%);
+      box-shadow: var(--shadow);
+    }
+    .hero::after {
+      content: ""; position: absolute; width: 310px; height: 310px; right: 3%; bottom: -192px;
+      border: 1px solid rgba(201,239,116,.2); border-radius: 50%;
+      box-shadow: 0 0 0 35px rgba(201,239,116,.035), 0 0 0 75px rgba(201,239,116,.025);
+      pointer-events: none;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 17px;
+      color: #d9e8d9; font-size: .77rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase;
+    }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
+    .hero h1 { max-width: 650px; margin: 0; font-size: clamp(2.45rem, 5vw, 4.1rem); line-height: 1.04; letter-spacing: -.065em; }
+    .hero-copy { max-width: 510px; margin: 15px 0 25px; color: #d0ded4; font-size: 1rem; }
+    .search-panel {
+      position: relative; z-index: 1; display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(150px, .8fr) minmax(150px, .8fr) auto;
+      gap: 8px; max-width: 900px; padding: 9px; border-radius: 16px; background: white;
+      box-shadow: 0 12px 30px rgba(7, 25, 16, .15);
+    }
+    .search-field { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 11px; }
+    .search-field + .search-field { border-left: 1px solid var(--line); }
+    .search-field svg { width: 19px; height: 19px; flex: 0 0 auto; color: #829087; }
+    .search-field input, .search-field select {
+      min-width: 0; width: 100%; height: 45px; border: 0; outline: 0; background: transparent;
+      color: var(--ink); font-size: .88rem;
+    }
+    .search-field select { cursor: pointer; }
+    .search-panel .button { min-height: 48px; padding-inline: 21px; }
+    .hero-footnote { margin-top: 13px; color: #c6d6c9; font-size: .78rem; }
+    .location-button { padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+    .location-error { margin: 8px 0 0; color: #a64b35; font-size: .82rem; }
+    .area-actions { display: flex; align-items: center; gap: 14px; }
+    .section { margin-top: 39px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 17px; }
+    .section-heading h2, .page-heading h1 { margin: 0; font-size: 1.55rem; letter-spacing: -.045em; }
+    .section-heading p, .page-heading p { margin: 5px 0 0; color: var(--muted); font-size: .9rem; }
+    .category-list { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+    .category-card {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 17px;
+      border: 1px solid var(--line); border-radius: 17px; background: var(--paper);
+      text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    }
+    .category-card:hover { transform: translateY(-3px); border-color: #cbd9c7; box-shadow: var(--shadow); }
+    .category-icon {
+      width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px;
+      color: var(--forest); background: var(--soft-green);
+    }
+    .category-icon svg { width: 21px; height: 21px; }
+    .category-name { font-size: .84rem; font-weight: 750; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; margin-top: 35px; }
+    .step-card { display: flex; align-items: flex-start; gap: 13px; padding: 18px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,255,255,.68); }
+    .step-number { width: 31px; height: 31px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 11px; color: var(--forest); background: var(--lime); font-size: .8rem; font-weight: 850; }
+    .step-card strong { display: block; font-size: .88rem; }
+    .step-card p { margin: 4px 0 0; color: var(--muted); font-size: .8rem; }
+    .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .page-heading h1 { font-size: 2rem; }
+    .result-count { color: var(--muted); font-size: .88rem; }
+    .filter-bar {
+      display: grid; grid-template-columns: minmax(180px, 1fr) 190px 190px auto; gap: 9px;
+      margin-bottom: 18px; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper);
+    }
+    .filter-bar[hidden], #saved-empty[hidden], #listing-empty[hidden], #area-actions[hidden] { display: none; }
+    .location-error:empty { display: none; }
+    .filter-bar input, .filter-bar select {
+      width: 100%; min-width: 0; height: 43px; padding: 0 12px;
+      border: 1px solid transparent; border-radius: 10px; outline: none; background: #f5f7f3; color: var(--ink); font-size: .87rem;
+    }
+    .filter-bar input:focus, .filter-bar select:focus, input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: #8db16a; outline: 2px solid rgba(141,177,106,.2); }
+    .area-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 16px; color: var(--muted); font-size: .83rem; }
+    .area-note strong { color: var(--forest); }
+    .area-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .area-pill { padding: 6px 10px; border: 1px solid #dfe8dc; border-radius: 999px; background: #f0f5ec; color: #52654f; font-size: .75rem; font-weight: 700; }
+    .listing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .business-card {
+      min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 17px;
+      border: 1px solid var(--line); border-radius: 18px; background: var(--paper);
+      box-shadow: 0 4px 16px rgba(27,49,36,.025); transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .business-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .business-card[hidden] { display: none; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .category-tag, .open-tag { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: .72rem; font-weight: 750; }
+    .category-tag { padding: 6px 10px; color: #436049; background: #eef4e9; }
+    .open-tag { color: #318254; }
+    .open-tag.closed { color: #9b6250; }
+    .open-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .business-card h2 { margin: 0; font-size: 1.08rem; letter-spacing: -.025em; }
+    .business-description { min-height: 40px; margin: 0; color: #647168; font-size: .84rem; line-height: 1.55; }
+    .business-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .78rem; }
+    .rating { color: #8b681e; font-weight: 800; }
+    .price-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 2px; }
+    .price { color: var(--forest); font-size: .96rem; font-weight: 850; }
+    .price-label { color: var(--muted); font-size: .73rem; font-weight: 500; }
+    .card-actions { display: grid; grid-template-columns: .8fr 1.2fr; gap: 8px; margin-top: auto; padding-top: 2px; }
+    .card-actions .button { min-height: 40px; padding-inline: 10px; font-size: .8rem; }
+    .empty-state { padding: 44px 20px; border: 1px dashed #cbd7c8; border-radius: 18px; text-align: center; background: rgba(255,255,255,.55); }
+    .empty-icon { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 12px; border-radius: 16px; color: var(--forest); background: var(--soft-green); }
+    .empty-icon svg { width: 23px; height: 23px; }
+    .empty-state h2 { margin: 0; font-size: 1.15rem; }
+    .empty-state p { margin: 6px auto 16px; color: var(--muted); font-size: .87rem; }
+    .profile-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 28px; border-radius: 21px; color: #fff; background: var(--forest); }
+    .profile-intro h1 { margin: 0; font-size: 1.8rem; letter-spacing: -.05em; }
+    .profile-intro p { margin: 6px 0 0; color: #d0ded4; font-size: .9rem; }
+    .panel { margin-top: 20px; padding: 23px; border: 1px solid var(--line); border-radius: 19px; background: var(--paper); }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .panel-heading h2 { margin: 0; font-size: 1.14rem; letter-spacing: -.025em; }
+    .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: .83rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 25px; }
+    .stat { padding: 17px; border-radius: 14px; background: #f5f7f2; }
+    .stat-label { color: var(--muted); font-size: .78rem; }
+    .stat-value { margin-top: 3px; font-size: 1.43rem; font-weight: 850; letter-spacing: -.04em; }
+    .order-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .order-item strong { font-size: .89rem; }
+    .order-item .muted { margin-top: 3px; color: var(--muted); font-size: .78rem; }
+    .status-tag { padding: 5px 9px; border-radius: 999px; color: #328255; background: #eaf5e9; font-size: .73rem; font-weight: 800; }
+    .muted { color: var(--muted); }
+    .modal-bg { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; padding: 16px; background: rgba(11, 24, 16, .58); }
     .modal-bg.open { display: flex; }
-    .modal-card { background: #fff; width: 100%; max-width: 460px; border-radius: 14px; padding: 20px; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
-    @media (max-width: 720px) { .search-bar { grid-template-columns: 1fr; } }
+    .modal-card { width: min(100%, 480px); max-height: min(90vh, 760px); overflow-y: auto; padding: 23px; border-radius: 20px; background: var(--paper); box-shadow: 0 30px 90px rgba(0,0,0,.2); }
+    .modal-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .modal-title h2 { margin: 0; font-size: 1.28rem; letter-spacing: -.04em; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; margin-bottom: 5px; font-size: .79rem; font-weight: 750; }
+    .field input, .field select, .field textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: .9rem; }
+    .bottom-nav { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 1020px) {
+      .category-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav-inner, .page-shell { width: min(100% - 36px, 860px); }
+      .desktop-links { gap: 1px; }
+      .nav-link { padding-inline: 9px; font-size: .84rem; }
+    }
+    @media (max-width: 720px) {
+      .site-nav { position: sticky; }
+      .nav-inner, .page-shell { width: calc(100% - 32px); }
+      .nav-inner { min-height: 66px; }
+      .brand-mark { width: 35px; height: 35px; }
+      .desktop-links { display: none; }
+      .nav-actions .button-light { display: none; }
+      .nav-actions .button { min-height: 38px; padding: 8px 11px; font-size: .78rem; }
+      .page-shell { min-height: calc(100vh - 66px); padding-top: 19px; padding-bottom: 105px; }
+      .hero { min-height: auto; padding: 32px 22px 24px; border-radius: 22px; }
+      .hero h1 { max-width: 460px; font-size: clamp(2.25rem, 10vw, 3.2rem); }
+      .hero-copy { margin: 12px 0 20px; font-size: .9rem; }
+      .search-panel { grid-template-columns: 1fr; gap: 3px; padding: 9px; border-radius: 14px; }
+      .search-field { min-height: 45px; padding-inline: 8px; }
+      .search-field + .search-field { border-top: 1px solid var(--line); border-left: 0; }
+      .search-field input, .search-field select { height: 43px; font-size: .87rem; }
+      .search-panel .button { width: 100%; margin-top: 5px; }
+      .hero-footnote { font-size: .72rem; }
+      .section { margin-top: 29px; }
+      .section-heading { align-items: flex-start; }
+      .section-heading > button { display: none; }
+      .section-heading h2 { font-size: 1.28rem; }
+      .category-list { display: flex; overflow-x: auto; gap: 10px; padding: 2px 1px 9px; margin-inline: -1px; scrollbar-width: none; }
+      .category-list::-webkit-scrollbar { display: none; }
+      .category-card { min-width: 116px; min-height: 116px; padding: 13px; gap: 11px; border-radius: 15px; }
+      .category-icon { width: 37px; height: 37px; border-radius: 12px; }
+      .category-name { font-size: .77rem; }
+      .steps { grid-template-columns: 1fr; gap: 9px; margin-top: 26px; }
+      .step-card { padding: 14px; }
+      .page-heading { align-items: flex-start; margin-bottom: 15px; }
+      .page-heading h1 { font-size: 1.65rem; }
+      .filter-bar { grid-template-columns: 1fr 1fr; padding: 8px; gap: 7px; }
+      .filter-bar input { grid-column: 1 / -1; }
+      .filter-bar .button { grid-column: 1 / -1; }
+      .area-note { align-items: flex-start; flex-direction: column; }
+      .listing-grid { grid-template-columns: 1fr; gap: 11px; }
+      .business-card { gap: 10px; padding: 15px; border-radius: 16px; }
+      .business-description { min-height: 0; }
+      .profile-intro { align-items: flex-start; flex-direction: column; padding: 22px; }
+      .profile-intro h1 { font-size: 1.55rem; }
+      .panel { padding: 17px; }
+      .panel-heading { align-items: flex-start; flex-direction: column; }
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+      .stat { padding: 12px 9px; }
+      .stat-label { font-size: .67rem; }
+      .stat-value { font-size: 1.1rem; }
+      .order-item { align-items: flex-start; }
+      .bottom-nav {
+        position: fixed; z-index: 30; right: 0; bottom: 0; left: 0;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+        border-top: 1px solid rgba(230,234,228,.95);
+        background: rgba(255,255,255,.96); backdrop-filter: blur(18px);
+        box-shadow: 0 -8px 24px rgba(27,49,36,.06);
+      }
+      .mobile-link {
+        min-height: 55px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        border: 0; border-radius: 12px; background: transparent; color: #849087; cursor: pointer;
+        font-size: .66rem; font-weight: 700;
+      }
+      .mobile-link svg { width: 21px; height: 21px; }
+      .mobile-link.active { color: var(--forest); background: #f0f5ec; }
+    }
+    @media (max-width: 370px) {
+      .nav-inner, .page-shell { width: calc(100% - 24px); }
+      .brand-caption { display: none; }
+      .nav-actions .button { padding-inline: 9px; }
+      .hero { padding-inline: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-
-<nav class="nav">
+<nav class="site-nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <a class="brand" href="/">ProximateMap</a>
-    <div class="nav-btns">
-      <button class="btn btn-ghost active" onclick="openTab('discover', this)">Discover</button>
-      <button class="btn btn-ghost" onclick="openTab('dashboard', this)">Dashboard</button>
-      <button class="btn btn-green" onclick="toggleModal(true)">+ Add Business</button>
+    <a class="brand" href="/" aria-label="ProximateMap home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span><span class="brand-name">ProximateMap</span><span class="brand-caption">Local finds, made easy</span></span>
+    </a>
+    <div class="desktop-links" aria-label="Browse">
+      <button class="nav-link" data-view="home" onclick="setView('home')">Home</button>
+      <button class="nav-link" data-view="explore" onclick="setView('explore')">Explore</button>
+      <button class="nav-link" data-view="saved" onclick="setView('saved')">Saved</button>
+      <button class="nav-link" data-view="profile" onclick="setView('profile')">For business</button>
+    </div>
+    <div class="nav-actions">
+      <button class="button button-light button-small" onclick="setView('profile')">Merchant workspace</button>
+      <button class="button button-dark button-small" onclick="toggleModal(true)">List your business <span aria-hidden="true">+</span></button>
     </div>
   </div>
 </nav>
 
-<main class="wrap">
-  <section id="tab-discover" class="tab active">
-    <div class="panel">
-      <h2>Find Local Services</h2>
-      <p class="muted">Compare UGX prices by neighborhood and message shops directly on WhatsApp.</p>
-      <form method="GET" action="/" class="search-bar">
-        <input type="text" name="q" value="{{ search_query }}" placeholder="Search service or shop...">
-        <select name="area">
-          <option value="All Kampala" {% if selected_area == 'All Kampala' %}selected{% endif %}>All Kampala</option>
-          {% for area in areas %}
-            <option value="{{ area }}" {% if selected_area == area %}selected{% endif %}>{{ area }}</option>
-          {% endfor %}
-        </select>
-        <select name="category">
-          <option value="">All Categories</option>
-          {% for cat in categories %}
-            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
-          {% endfor %}
-        </select>
-        <button type="submit" class="btn btn-blue">Search</button>
+<main class="page-shell">
+  <section id="view-home" class="view" aria-labelledby="home-title">
+    <div class="hero">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> Your neighborhood, all in one place</div>
+      <h1 id="home-title">Good things are closer than you think.</h1>
+      <p class="hero-copy">Find trusted local shops and services, compare what’s nearby, then order directly from the people who make your neighborhood work.</p>
+      <form id="homeSearchForm" method="GET" action="/" class="search-panel" role="search">
+        <label class="search-field">
+          <span class="sr-only">What are you looking for?</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+          <input type="search" name="q" value="{{ search_query }}" placeholder="What do you need today?">
+        </label>
+        <label class="search-field">
+          <span class="sr-only">Choose your neighborhood</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+          <select name="area" aria-label="Neighborhood">
+            <option value="All Kampala" {% if selected_area == 'All Kampala' %}selected{% endif %}>Anywhere in Kampala</option>
+            {% for area in areas %}<option value="{{ area }}" {% if selected_area == area %}selected{% endif %}>{{ area }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="search-field">
+          <span class="sr-only">Choose a category</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><rect x="14" y="14" width="6" height="6" rx="1"></rect></svg>
+          <select name="category" aria-label="Category">
+            <option value="">All services</option>
+            {% for cat in categories %}<option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+          </select>
+        </label>
+        <input type="hidden" name="lat" value="{{ search_latitude }}">
+        <input type="hidden" name="lng" value="{{ search_longitude }}">
+        <button type="submit" class="button button-lime">Find nearby <span aria-hidden="true">→</span></button>
       </form>
+      <p class="hero-footnote">Search by service and Kampala neighborhood, or <button type="button" class="location-button" onclick="searchNearby('homeSearchForm')">use my location</button> to sort by distance. Contact providers directly to order.</p>
+      <p id="location-error" class="location-error" role="status">{% if location_error %}{{ location_error }}{% endif %}</p>
+    </div>
 
-      <div class="map-box">
-        <strong>Active Area Pins</strong>
-        <div class="pins">
-          {% for biz in businesses %}
-            <span class="pin">{{ biz.name }} • {{ biz.area }} (UGX {{ biz.starting_price_ugx }})</span>
-          {% empty %}
-            <span class="muted">No pins on the map yet.</span>
-          {% endfor %}
-        </div>
+    <section class="section" aria-labelledby="categories-title">
+      <div class="section-heading">
+        <div><h2 id="categories-title">What are you looking for?</h2><p>Start with a popular local service.</p></div>
+        <button class="nav-link" onclick="setView('explore')">Explore all <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="category-list">
+        {% for cat in categories %}
+        <a class="category-card" href="/?category={{ cat|urlencode }}">
+          <span class="category-icon" aria-hidden="true">
+            {% if cat == 'Salon' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3v7m4-7v7M5 10h8M9 10v11m8-18v18m0-18c-2 2-3 4-3 7h6"></path></svg>
+            {% elif cat == 'Restaurant' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18m10-18v18m0-18c3 2 4 5 4 9h-4"></path></svg>
+            {% elif cat == 'Boda / Taxi' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="17" r="3"></circle><circle cx="18" cy="17" r="3"></circle><path d="m6 17 4-8h5l3 8M9 12h7M12 9l-2-3H7"></path></svg>
+            {% elif cat == 'Cobbler' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17c3-1 5-5 6-10l4 2 1 5 5 2v3H4zM10 15h8"></path></svg>
+            {% elif cat == 'Delivery' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h11v12H3zM14 10h4l3 4v4h-7z"></path><circle cx="7.5" cy="19" r="1.5"></circle><circle cx="18" cy="19" r="1.5"></circle></svg>
+            {% elif cat == 'Mobile Money' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M10 6h4m-3 12h2"></path></svg>
+            {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg>{% endif %}
+          </span>
+          <span class="category-name">{{ cat }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="steps" aria-label="How ProximateMap works">
+      <article class="step-card"><span class="step-number">01</span><div><strong>Find what you need</strong><p>Search local services by category and neighborhood.</p></div></article>
+      <article class="step-card"><span class="step-number">02</span><div><strong>Compare nearby options</strong><p>See prices, ratings, opening status, and locations.</p></div></article>
+      <article class="step-card"><span class="step-number">03</span><div><strong>Order direct</strong><p>Call or message a local provider to arrange your order.</p></div></article>
+    </section>
+  </section>
+
+  <section id="view-explore" class="view" aria-labelledby="results-title">
+    <div class="page-heading">
+      <div><h1 id="results-title">Local places around you</h1><p>Discover nearby businesses and get in touch directly.</p></div>
+      <span class="result-count" id="result-count">{{ businesses|length }} result{{ businesses|length|pluralize }}</span>
+    </div>
+    <form id="exploreSearchForm" method="GET" action="/" class="filter-bar" role="search">
+      <label class="sr-only" for="explore-query">Search businesses and services</label>
+      <input id="explore-query" type="search" name="q" value="{{ search_query }}" placeholder="Search a product, service, or shop">
+      <label class="sr-only" for="explore-area">Neighborhood</label>
+      <select id="explore-area" name="area">
+        <option value="All Kampala" {% if selected_area == 'All Kampala' %}selected{% endif %}>Anywhere in Kampala</option>
+        {% for area in areas %}<option value="{{ area }}" {% if selected_area == area %}selected{% endif %}>{{ area }}</option>{% endfor %}
+      </select>
+      <label class="sr-only" for="explore-category">Category</label>
+      <select id="explore-category" name="category">
+        <option value="">All services</option>
+        {% for cat in categories %}<option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+      </select>
+      <input type="hidden" name="lat" value="{{ search_latitude }}">
+      <input type="hidden" name="lng" value="{{ search_longitude }}">
+      <button type="submit" class="button button-dark">Search</button>
+    </form>
+    <div class="area-note">
+      <span id="results-caption">{% if location_sorted %}Sorted by distance from your location{% else %}Showing local options across <strong>{% if selected_area == 'All Kampala' %}Kampala{% else %}{{ selected_area }}{% endif %}</strong>{% endif %}</span>
+      <div id="area-actions" class="area-actions">
+        <button type="button" class="location-button" onclick="searchNearby('exploreSearchForm')">Use my location</button>
+        {% if selected_area != 'All Kampala' or selected_category or search_query or search_latitude or search_longitude %}<a class="muted" href="/">Clear filters</a>{% endif %}
       </div>
     </div>
-
-    <div class="row-between">
-      <h3>Listings ({{ businesses|length }})</h3>
-      {% if selected_area != 'All Kampala' or selected_category or search_query %}
-        <a href="/" class="muted">Reset filters</a>
-      {% endif %}
-    </div>
-
-    <div class="grid">
+    <p id="explore-location-error" class="location-error" role="status">{% if location_error %}{{ location_error }}{% endif %}</p>
+    <div class="listing-grid" id="business-list">
       {% for biz in businesses %}
-      <article class="card">
-        <div class="row-between">
-          <span class="tag">{{ biz.category }}</span>
-          <span class="tag tag-open">{% if biz.is_open %}Open{% else %}Closed{% endif %}</span>
+      <article class="business-card" data-business-id="{{ biz.id }}">
+        <div class="card-top">
+          <span class="category-tag">{{ biz.category }}</span>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="open-tag{% if not biz.is_open %} closed{% endif %}"><span class="open-dot"></span>{% if biz.is_open %}Open now{% else %}Closed{% endif %}</span>
+            <button type="button" class="icon-button save-button" aria-label="Save {{ biz.name }}" aria-pressed="false" onclick="toggleSaved('{{ biz.id }}')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4z"></path></svg>
+            </button>
+          </div>
         </div>
-        <h4>{{ biz.name }}</h4>
-        <p class="muted">{{ biz.area }} • {{ biz.rating }} ★ ({{ biz.review_count }})</p>
-        <p>{{ biz.offer_description|default:"Local service provider." }}</p>
-        <strong>From UGX {{ biz.starting_price_ugx }}</strong>
-        <div class="actions">
-          <a href="tel:+{{ biz.whatsapp_phone }}" class="btn btn-outline">Call</a>
-          <a href="https://wa.me{{ biz.whatsapp_phone }}?text=Hello%20{{ biz.name|urlencode }}" target="_blank" class="btn btn-green">WhatsApp</a>
+        <h2>{{ biz.name }}</h2>
+        <p class="business-description">{{ biz.offer_description|default:"A local business ready to help with what you need." }}</p>
+        <div class="business-meta"><span>{{ biz.area }}</span>{% if location_sorted and biz.distance_km != None %}<span aria-hidden="true">·</span><span>{{ biz.distance_km }} km away</span>{% endif %}<span aria-hidden="true">·</span><span class="rating">★ {{ biz.rating }}</span><span>({{ biz.review_count }} review{{ biz.review_count|pluralize }})</span></div>
+        <div class="price-row"><span class="price">UGX {{ biz.starting_price_ugx }} <span class="price-label">starting from</span></span></div>
+        <div class="card-actions">
+          <a href="tel:+{{ biz.whatsapp_phone }}" class="button button-light">Call</a>
+          <a href="https://wa.me/{{ biz.whatsapp_phone }}?text=Hi%20{{ biz.name|urlencode }}%2C%20I%20found%20you%20on%20ProximateMap%20and%20would%20like%20to%20place%20an%20order." class="button button-dark" target="_blank" rel="noopener noreferrer">Order on WhatsApp <span aria-hidden="true">↗</span></a>
         </div>
       </article>
       {% empty %}
-      <div class="panel">No businesses yet. Click <strong>+ Add Business</strong> to create one.</div>
+      <div id="listing-empty" class="empty-state" style="grid-column:1/-1;">
+        <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg></span>
+        <h2>No places found just yet</h2><p>Try a different search or neighborhood, or be the first to add a local business.</p>
+        <button class="button button-dark" onclick="toggleModal(true)">Add a business</button>
+      </div>
       {% endfor %}
+    </div>
+    <div id="saved-empty" class="empty-state" hidden>
+      <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4z"></path></svg></span>
+      <h2 id="saved-empty-title">No saved places yet</h2><p id="saved-empty-copy">Save a business you like and it will be easy to find here next time.</p>
+      <button class="button button-dark" onclick="setView('explore')">Explore local places</button>
     </div>
   </section>
 
-  <section id="tab-dashboard" class="tab">
-    <div class="panel">
-      <div class="row-between">
-        <div>
-          <h2>Merchant Dashboard</h2>
-          <p class="muted">Synced with PostgreSQL and MIT App Inventor</p>
-        </div>
-        <button class="btn btn-blue" onclick="addSampleOrder()">+ Test Order</button>
+  <section id="view-profile" class="view" aria-labelledby="profile-title">
+    <div class="profile-intro">
+      <div><span class="eyebrow"><span class="eyebrow-dot"></span> Built for local business</span><h1 id="profile-title">Grow your business, right here.</h1><p>Show nearby customers what you offer and manage incoming orders in one place.</p></div>
+      <button class="button button-lime" onclick="toggleModal(true)">Add your business <span aria-hidden="true">+</span></button>
+    </div>
+    <section class="panel" aria-labelledby="dashboard-title">
+      <div class="panel-heading">
+        <div><h2 id="dashboard-title">Merchant workspace</h2><p>Keep an eye on your listings, orders, and sales.</p></div>
+        <button class="button button-light button-small" onclick="addSampleOrder()">+ Test order</button>
       </div>
-
       <div class="stats">
-        <div class="stat"><div class="muted">Businesses</div><div class="stat-val">{{ businesses|length }}</div></div>
-        <div class="stat"><div class="muted">Orders</div><div class="stat-val">{{ orders|length }}</div></div>
-        <div class="stat"><div class="muted">Sales</div><div class="stat-val">UGX {{ today_sales }}</div></div>
+        <div class="stat"><div class="stat-label">Businesses</div><div class="stat-value">{{ businesses|length }}</div></div>
+        <div class="stat"><div class="stat-label">Orders</div><div class="stat-value">{{ orders|length }}</div></div>
+        <div class="stat"><div class="stat-label">Sales</div><div class="stat-value">UGX {{ today_sales }}</div></div>
       </div>
-
-      <h3>Recent Orders</h3>
+      <h2 style="margin:0 0 8px;font-size:1.04rem;">Recent orders</h2>
       {% for order in orders %}
       <div class="order-item">
-        <div>
-          <strong>{{ order.item_requested }}</strong> ({{ order.business.name }})
-          <div class="muted">{{ order.customer_name }} • UGX {{ order.amount_ugx }}</div>
-        </div>
-        {% if order.status == 'done' %}
-          <span class="tag tag-open">Done</span>
-        {% else %}
-          <button class="btn btn-outline" onclick="completeOrder({{ order.id }})">Mark Done</button>
-        {% endif %}
+        <div><strong>{{ order.item_requested }}</strong> <span class="muted">({{ order.business.name }})</span><div class="muted">{{ order.customer_name }} · UGX {{ order.amount_ugx }}</div></div>
+        {% if order.status == 'done' %}<span class="status-tag">Done</span>{% else %}<button class="button button-light button-small" onclick="completeOrder({{ order.id }})">Mark done</button>{% endif %}
       </div>
-      {% empty %}
-      <p class="muted" style="margin-top:10px;">No orders yet.</p>
-      {% endfor %}
-    </div>
+      {% empty %}<p class="muted" style="margin:10px 0 0;font-size:.86rem;">No orders yet. Once customers contact your business, manage order activity here.</p>{% endfor %}
+    </section>
   </section>
 </main>
 
-<div id="bizModal" class="modal-bg" onclick="if(event.target===this) toggleModal(false)">
+<nav class="bottom-nav" aria-label="Mobile navigation">
+  <button class="mobile-link" data-view="home" onclick="setView('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></svg><span>Home</span>
+  </button>
+  <button class="mobile-link" data-view="explore" onclick="setView('explore')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg><span>Explore</span>
+  </button>
+  <button class="mobile-link" data-view="saved" onclick="setView('saved')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4z"></path></svg><span>Saved <span id="saved-count"></span></span>
+  </button>
+  <button class="mobile-link" data-view="profile" onclick="setView('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 21v-1a7 7 0 0 1 14 0v1"></path></svg><span>Profile</span>
+  </button>
+</nav>
+
+<div id="bizModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modal-heading" onclick="if(event.target===this) toggleModal(false)">
   <div class="modal-card">
-    <div class="row-between" style="margin-bottom:12px;">
-      <h3>Add Business</h3>
-      <button class="btn btn-outline" onclick="toggleModal(false)">✕</button>
-    </div>
+    <div class="modal-title"><h2 id="modal-heading">List your business</h2><button type="button" class="icon-button" aria-label="Close dialog" onclick="toggleModal(false)">✕</button></div>
     <form id="bizForm">
-      <div class="field"><label>Name *</label><input type="text" name="name" required></div>
-      <div class="field">
-        <label>Category *</label>
-        <select name="category">{% for cat in categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}</select>
-      </div>
-      <div class="field">
-        <label>Area *</label>
-        <select name="area">{% for area in areas %}<option value="{{ area }}">{{ area }}</option>{% endfor %}</select>
-      </div>
-      <div class="field"><label>WhatsApp Phone *</label><input type="text" name="whatsapp_phone" required placeholder="2567XXXXXXXX"></div>
-      <div class="field"><label>Starting Price (UGX)</label><input type="number" name="starting_price_ugx" value="5000"></div>
-      <div class="field"><label>Services Offered</label><textarea name="offer_description" rows="2"></textarea></div>
-      <button type="submit" class="btn btn-green" style="width:100%;">Save Business</button>
+      <div class="field"><label for="biz-name">Business name *</label><input id="biz-name" type="text" name="name" required></div>
+      <div class="field"><label for="biz-category">Category *</label><select id="biz-category" name="category">{% for cat in categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="biz-area">Neighborhood *</label><select id="biz-area" name="area">{% for area in areas %}<option value="{{ area }}">{{ area }}</option>{% endfor %}</select></div>
+      <div class="field"><button type="button" class="button button-light button-small" onclick="captureBusinessLocation()">Set business location from my device</button><input id="biz-latitude" type="hidden" name="latitude"><input id="biz-longitude" type="hidden" name="longitude"><p id="business-location-status" class="muted" role="status" style="margin-top:7px;font-size:.78rem;">Optional: helps nearby customers find you.</p></div>
+      <div class="field"><label for="biz-phone">WhatsApp phone *</label><input id="biz-phone" type="tel" name="whatsapp_phone" required placeholder="2567XXXXXXXX"></div>
+      <div class="field"><label for="biz-price">Starting price (UGX)</label><input id="biz-price" type="number" name="starting_price_ugx" value="5000" min="0"></div>
+      <div class="field"><label for="biz-offer">Products or services offered</label><textarea id="biz-offer" name="offer_description" rows="3"></textarea></div>
+      <button type="submit" class="button button-dark" style="width:100%;">Save business</button>
     </form>
   </div>
 </div>
 
 <script>
-  function openTab(name, btn) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.getElementById('tab-' + name).classList.add('active');
-    document.querySelectorAll('.btn-ghost').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+  const savedStorageKey = 'proximateMapSavedBusinesses';
+  let savedBusinessIds = [];
+  let savedOnly = false;
+
+  try {
+    const storedBusinessIds = JSON.parse(localStorage.getItem(savedStorageKey) || '[]');
+    if (Array.isArray(storedBusinessIds)) savedBusinessIds = storedBusinessIds.map(String);
+  } catch (error) {
+    console.error('Could not load saved businesses from this device.', error);
+  }
+
+  function setView(view) {
+    const query = new URLSearchParams(window.location.search);
+    if (view === 'saved' && [...query.keys()].some(key => key !== 'view')) {
+      window.location.assign('/?view=saved');
+      return;
+    }
+    if (view !== 'saved' && query.has('view')) {
+      query.delete('view');
+      const remainingQuery = query.toString();
+      window.history.replaceState(null, '', window.location.pathname + (remainingQuery ? '?' + remainingQuery : ''));
+    }
+    const targetView = view === 'saved' ? 'explore' : view;
+    document.querySelectorAll('.view').forEach(section => section.classList.toggle('active', section.id === 'view-' + targetView));
+    document.querySelectorAll('[data-view]').forEach(button => {
+      const active = button.dataset.view === view;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+
+    savedOnly = view === 'saved';
+    const filterBar = document.querySelector('.filter-bar');
+    const resultsTitle = document.getElementById('results-title');
+    const resultsDescription = document.querySelector('#view-explore .page-heading p');
+    const resultsCaption = document.getElementById('results-caption');
+    const resultCount = document.getElementById('result-count');
+    const areaActions = document.getElementById('area-actions');
+    if (filterBar) filterBar.hidden = savedOnly;
+    if (resultsTitle) resultsTitle.textContent = savedOnly ? 'Your saved places' : 'Local places around you';
+    if (resultsDescription) resultsDescription.textContent = savedOnly ? 'Your shortlist of neighborhood businesses.' : 'Discover nearby businesses and get in touch directly.';
+    if (resultsCaption) resultsCaption.hidden = savedOnly;
+    if (areaActions) areaActions.hidden = savedOnly;
+    if (resultCount) resultCount.textContent = savedOnly ? savedBusinessIds.length + ' saved place' + (savedBusinessIds.length === 1 ? '' : 's') : document.querySelectorAll('.business-card').length + ' result' + (document.querySelectorAll('.business-card').length === 1 ? '' : 's');
+    const listingEmpty = document.getElementById('listing-empty');
+    if (listingEmpty) listingEmpty.hidden = savedOnly;
+    updateSavedPlaces();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function persistSavedBusinesses() {
+    try {
+      localStorage.setItem(savedStorageKey, JSON.stringify(savedBusinessIds));
+    } catch (error) {
+      console.error('Could not save businesses on this device.', error);
+      alert('Your saved places could not be stored on this device.');
+    }
+  }
+
+  function updateSavedPlaces() {
+    let visibleSavedCount = 0;
+    document.querySelectorAll('.business-card').forEach(card => {
+      const isSaved = savedBusinessIds.includes(card.dataset.businessId);
+      const saveButton = card.querySelector('.save-button');
+      saveButton.classList.toggle('is-saved', isSaved);
+      saveButton.setAttribute('aria-pressed', String(isSaved));
+      saveButton.setAttribute('aria-label', (isSaved ? 'Remove ' : 'Save ') + card.querySelector('h2').textContent + (isSaved ? ' from saved places' : ''));
+      const visible = !savedOnly || isSaved;
+      card.hidden = !visible;
+      if (visible && isSaved) visibleSavedCount += 1;
+    });
+
+    const emptyState = document.getElementById('saved-empty');
+    const emptyTitle = document.getElementById('saved-empty-title');
+    const emptyCopy = document.getElementById('saved-empty-copy');
+    const hasBusinesses = document.querySelector('.business-card') !== null;
+    emptyState.hidden = !savedOnly || visibleSavedCount > 0;
+    if (savedOnly && !hasBusinesses) {
+      emptyTitle.textContent = 'No businesses to save yet';
+      emptyCopy.textContent = 'Local listings will appear here as businesses join ProximateMap.';
+    } else {
+      emptyTitle.textContent = 'No saved places yet';
+      emptyCopy.textContent = 'Save a business you like and it will be easy to find here next time.';
+    }
+    document.getElementById('saved-count').textContent = savedBusinessIds.length ? '(' + savedBusinessIds.length + ')' : '';
+  }
+
+  function toggleSaved(id) {
+    const businessId = String(id);
+    if (savedBusinessIds.includes(businessId)) {
+      savedBusinessIds = savedBusinessIds.filter(savedId => savedId !== businessId);
+    } else {
+      savedBusinessIds.push(businessId);
+    }
+    persistSavedBusinesses();
+    updateSavedPlaces();
   }
 
   function toggleModal(show) {
-    document.getElementById('bizModal').classList.toggle('open', show);
+    const modal = document.getElementById('bizModal');
+    modal.classList.toggle('open', show);
+    document.body.style.overflow = show ? 'hidden' : '';
+    if (show) document.getElementById('biz-name').focus();
   }
 
-  document.getElementById('bizForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.target).entries());
-    const res = await fetch('/api/businesses/', {
+  function getCurrentCoordinates() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Location sharing is not available in this browser.'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        position => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+        reject,
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+  }
+
+  async function searchNearby(formId) {
+    const errorElement = document.getElementById(formId === 'homeSearchForm' ? 'location-error' : 'explore-location-error');
+    errorElement.textContent = '';
+    try {
+      const coordinates = await getCurrentCoordinates();
+      const form = document.getElementById(formId);
+      form.querySelector('[name="lat"]').value = coordinates.latitude;
+      form.querySelector('[name="lng"]').value = coordinates.longitude;
+      form.requestSubmit();
+    } catch (error) {
+      console.error('Could not access your location.', error);
+      errorElement.textContent = 'Could not access your location. Choose a neighborhood or check your location permissions.';
+    }
+  }
+
+  async function captureBusinessLocation() {
+    const status = document.getElementById('business-location-status');
+    status.textContent = 'Getting your location…';
+    try {
+      const coordinates = await getCurrentCoordinates();
+      document.getElementById('biz-latitude').value = coordinates.latitude;
+      document.getElementById('biz-longitude').value = coordinates.longitude;
+      status.textContent = 'Business location added. Nearby customers can now sort by distance.';
+    } catch (error) {
+      console.error('Could not access the business location.', error);
+      status.textContent = 'Could not access location. Check your permissions and try again.';
+    }
+  }
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') toggleModal(false);
+  });
+
+  document.getElementById('bizForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target).entries());
+    if (!data.latitude) delete data.latitude;
+    if (!data.longitude) delete data.longitude;
+    const response = await fetch('/api/businesses/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     });
-    if (res.ok) location.reload();
+    if (response.ok) location.reload();
     else alert('Could not save business.');
   });
 
   async function completeOrder(id) {
-    const res = await fetch(`/api/orders/${id}/`, {
+    const response = await fetch(`/api/orders/${id}/`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'done' })
     });
-    if (res.ok) location.reload();
+    if (response.ok) location.reload();
   }
 
   async function addSampleOrder() {
-    const bizId = {% if businesses.0 %}{{ businesses.0.id }}{% else %}null{% endif %};
-    if (!bizId) return alert('Add a business first.');
-    const res = await fetch('/api/orders/', {
+    const businessId = {% if businesses.0 %}{{ businesses.0.id }}{% else %}null{% endif %};
+    if (!businessId) return alert('Add a business first.');
+    const response = await fetch('/api/orders/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ business: bizId, item_requested: 'Express Order', amount_ugx: 15000 })
+      body: JSON.stringify({ business: businessId, item_requested: 'Express Order', amount_ugx: 15000 })
     });
-    if (res.ok) location.reload();
+    if (response.ok) location.reload();
+  }
+
+  updateSavedPlaces();
+  if (new URLSearchParams(window.location.search).get('view') === 'saved') {
+    setView('saved');
+  } else {
+    {% if search_query or selected_category or selected_area != 'All Kampala' or search_latitude or search_longitude %}
+  setView('explore');
+  {% else %}
+  setView('home');
+    {% endif %}
   }
 </script>
 </body>
